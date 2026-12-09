@@ -1,0 +1,53 @@
+openapi: 3.0.3
+info: { title: YT Stars, version: 0.1.0 }
+servers: [{ url: "http://localhost:52773/votp" }]
+paths:
+  /videos/{videoId}:
+    parameters: [{ $ref: "#/components/parameters/videoId" }, { $ref: "#/components/parameters/surface" }]
+    get:
+      summary: Public breakdown
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Breakdown" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /videos/{videoId}/rating:
+    parameters: [{ $ref: "#/components/parameters/videoId" }, { $ref: "#/components/parameters/surface" }]
+    get:
+      summary: My rating
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [score], properties: { score: { $ref: "#/components/schemas/MyScore" } } } } } }
+        "400": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Add or change my rating
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [score], properties: { score: { type: integer, minimum: 0, maximum: 5 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Result" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Remove my rating
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Result" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+components:
+  parameters:
+    videoId: { name: videoId, in: path, required: true, schema: { type: string, pattern: "^[A-Za-z0-9_-]{11}$" } }
+    surface: { name: surface, in: query, required: false, schema: { type: string, enum: [watch, shorts] } }
+  responses:
+    Error: { description: Error, content: { application/json: { schema: { type: object, properties: { error: { type: string } } } } } }
+  schemas:
+    MyScore: { type: integer, nullable: true, minimum: 0, maximum: 5, description: Whole stars; null means not rated }
+    Breakdown:
+      type: object
+      required: [videoId, counts, total]
+      properties:
+        videoId: { type: string }
+        counts: { type: array, minItems: 6, maxItems: 6, items: { type: integer } }
+        total: { type: integer }
+    Result:
+      allOf:
+        - { $ref: "#/components/schemas/Breakdown" }
+        - { type: object, required: [score], properties: { score: { $ref: "#/components/schemas/MyScore" } } }

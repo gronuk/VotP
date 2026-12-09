@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Voice of the People(VotP)",
+  "version": "0.1.0",
+  "description": "Half-star ratings for YouTube videos",
+  "host_permissions": ["http://localhost:52773/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [
+    { "matches": ["https://www.youtube.com/*"], "js": ["content.js"] }
+  ]
+}
