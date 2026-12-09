@@ -9,81 +9,157 @@
 
   // Own floating element + shadow DOM: no dependence on YouTube's layout or CSS
   const host = document.createElement("div");
-  host.id = "yt-stars";
+  host.id = "votp";
   host.style.cssText = "position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:2147483647;display:none";
   const root = host.attachShadow({ mode: "open" });
   root.innerHTML = `
     <style>
-      .bar{display:flex;align-items:center;gap:12px;padding:6px 14px;border-radius:10px;
+      .bar{display:flex;min-height:36px;align-items:center;gap:12px;padding:6px 14px;border-radius:10px;
            background:#181818;color:#eee;font:12px Arial,sans-serif;box-shadow:0 2px 10px #0008;white-space:nowrap}
       button{background:none;border:0;padding:0;color:inherit;cursor:pointer}
       button:disabled{cursor:default;opacity:.5}
-      .star{position:relative;vertical-align:middle;display:inline-block;width:24px;height:24px;font-size:24px;line-height:24px;color:#555}
-      .fill{position:absolute;left:0;top:0;overflow:hidden;color:#ffc107;width:0}
-      .avg{display:flex;align-items:center;gap:5px}
-      .meter{position:relative;color:#555;font-size:16px}
-      .meter span{position:absolute;left:0;top:0;overflow:hidden;color:#ffc107;width:0}
-      .zero,.clear{border:1px solid #555;border-radius:4px;padding:2px 6px}
-      .zero.on{border-color:#ffc107;color:#ffc107}
+      .icons{display:flex;gap:8px}
+      .icon{width:28px;height:28px;font-size:22px;line-height:28px;text-align:center}
+      .star{font-size:26px;color:#555}
+      .star.on{color:#ffc107}
+      .emoji{filter:grayscale(1);opacity:.45}
+      .emoji.on{filter:none;opacity:1}
+      .icon:not(:disabled):hover{transform:scale(1.2)}
+      .clear,.toggle{font-size:14px;font-weight:bold;min-width:22px;height:22px}
+      .panel{display:flex;align-items:center;gap:8px}
+      .panel[hidden]{display:none}
+      .ps{font-size:14px;font-weight:bold}
       .chart{display:flex;gap:3px;align-items:flex-end}
       .col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:18px;font-size:10px}
       .col i{width:10px;background:#ffc107}
       .col small{color:#999}
+      .bar[hidden],.handle[hidden],.menu[hidden]{display:none}
+      .handle{display:block;width:90px;height:8px;border-radius:4px;background:#181818;opacity:.6;box-shadow:0 0 0 1px #fff6}
+      .more{font-size:18px;font-weight:bold;min-width:22px}
+      .menu{position:absolute;right:0;top:calc(100% + 2px);padding:8px 10px;border-radius:8px;background:#181818;
+            color:#eee;font:12px Arial,sans-serif;box-shadow:0 2px 10px #0008;white-space:nowrap}
+      .delays{display:flex;gap:4px;margin-top:6px}
+      .delays button{border:1px solid #555;border-radius:4px;padding:3px 7px}
+      .delays button.on{border-color:#ffc107;color:#ffc107}
     </style>
+    <button class="handle" aria-label="Show VotP bar" hidden></button>
     <div class="bar">
-      <button class="zero" title="0 stars">0</button>
-      <span class="stars"></span>
-      <button class="clear" title="Remove my rating">Clear</button>
-      <span class="chart"></span>
-      <span class="avg"><span class="meter">★★★★★<span>★★★★★</span></span><b></b></span>
+      <span class="icons"></span>
+      <button class="clear" title="Clear rating" aria-label="Clear rating">X</button>
+      <button class="toggle" title="Breakdown" aria-label="Breakdown" aria-expanded="false">&gt;&gt;</button>
+      <span class="panel" hidden><span class="chart"></span><span class="total"></span></span>
       <span class="status" role="status"></span>
+      <span class="ps" title="People's Score">PS <b>–</b></span>
+      <button class="more" title="Settings" aria-label="Settings" aria-expanded="false">⋯</button>
+    </div>
+    <div class="menu" hidden>
+      <div>Auto-hide delay (seconds)</div>
+      <div class="delays"></div>
     </div>`;
   const $ = (selector) => root.querySelector(selector);
 
-  const fills = [];
-  for (let score = 1; score <= 5; score++) {
+  // Index = score. A string of "★" is a drawn star; anything else is an emoji.
+  const ICONS = ["👎", "👍", "★", "★", "★", "🤯"];
+  const buttons = ICONS.map((icon, score) => {
     const button = document.createElement("button");
-    button.className = "star";
-    button.innerHTML = '★<span class="fill">★</span>';
+    button.className = "icon " + (icon === "★" ? "star" : "emoji");
+    button.textContent = icon;
     button.title = button.ariaLabel = `${score} star${score === 1 ? "" : "s"}`;
     button.onclick = () => save("set", score);
-    fills.push(button.querySelector(".fill"));
-    $(".stars").append(button);
-  }
-  $(".zero").onclick = () => save("set", 0);
+    $(".icons").append(button);
+    return button;
+  });
   $(".clear").onclick = () => save("clear");
+  // Stays open or closed as you move between videos
+  $(".toggle").onclick = () => {
+    const open = $(".panel").hidden;
+    $(".panel").hidden = !open;
+    $(".toggle").textContent = open ? "<<" : ">>";
+    $(".toggle").setAttribute("aria-expanded", open);
+  };
+
+  // Auto-hide: a small handle stays behind; hovering it brings the bar back
+  const DELAYS = [1, 2, 3, 5, 8, 13, 0];   // 0 = never hide
+  let hideDelay = 2, hideTimer = null, hovering = false;
+
+  function setMenu(open) {
+    $(".menu").hidden = !open;
+    $(".more").setAttribute("aria-expanded", open);
+  }
+  function reveal() {
+    clearTimeout(hideTimer);
+    $(".bar").hidden = false;
+    $(".handle").hidden = true;
+  }
+  function scheduleHide() {
+    clearTimeout(hideTimer);
+    if (!hideDelay || hovering) return;
+    hideTimer = setTimeout(() => {
+      if (root.activeElement?.matches(":focus-visible")) return;   // keyboard user
+      setMenu(false);
+      $(".bar").hidden = true;
+      $(".handle").hidden = false;
+    }, hideDelay * 1000);
+  }
+  host.addEventListener("mouseenter", () => { hovering = true; reveal(); });
+  host.addEventListener("mouseleave", () => { hovering = false; scheduleHide(); });
+  host.addEventListener("focusin", reveal);
+  host.addEventListener("focusout", scheduleHide);
+
+  const delayButtons = DELAYS.map((seconds) => {
+    const button = document.createElement("button");
+    button.textContent = seconds || "Never hide";
+    button.onclick = () => {
+      applyDelay(seconds);
+      chrome.storage.local.set({ hideDelay: seconds });
+    };
+    $(".delays").append(button);
+    return button;
+  });
+  function applyDelay(seconds) {
+    hideDelay = seconds;
+    delayButtons.forEach((b, i) => {
+      b.classList.toggle("on", DELAYS[i] === seconds);
+      b.setAttribute("aria-pressed", DELAYS[i] === seconds);
+    });
+    reveal();
+    scheduleHide();
+  }
+  $(".more").onclick = () => setMenu($(".menu").hidden);
+  chrome.storage.local.get({ hideDelay: 2 }).then((saved) => applyDelay(saved.hideDelay));
 
   function render(data, status = "") {
     const score = data?.score ?? null;   // null = not rated
-    fills.forEach((fill, i) => {
-      fill.style.width = i < (score ?? 0) ? "100%" : "0";
+    // Thumbs down lights only for 0; the others light up to your score
+    buttons.forEach((button, i) => {
+      const on = score !== null && (i === 0 ? score === 0 : i <= score);
+      button.classList.toggle("on", on);
+      button.setAttribute("aria-pressed", score === i);
+      button.disabled = !data || saving.has(videoId);
     });
-    $(".zero").classList.toggle("on", score === 0);
-    root.querySelectorAll("button").forEach((b) => (b.disabled = !data || saving.has(videoId)));
-    $(".clear").disabled ||= score === null;
+    $(".clear").disabled = score === null || saving.has(videoId);
 
     // Average rounded UP to the next half star
     const sum = (data?.counts ?? []).reduce((total, count, stars) => total + count * stars, 0);
     const average = data?.total ? Math.ceil((2 * sum) / data.total) / 2 : null;
-    $(".avg").style.display = average === null ? "none" : "flex";
-    $(".meter span").style.width = (average ?? 0) * 20 + "%";
-    $(".avg b").textContent = average ?? "";
+    $(".ps b").textContent = average ?? "–";
 
     const max = Math.max(1, ...(data?.counts ?? []));
     $(".chart").replaceChildren(...(data?.counts ?? []).map((count, i) => {
       const col = document.createElement("span");
       col.className = "col";
-      col.title = `${i} stars: ${count}`;
+      col.title = `${i} star${i === 1 ? "" : "s"}: ${count}`;
       const number = document.createElement("span");
       number.textContent = count;
       const bar = document.createElement("i");
       bar.style.height = Math.round((count / max) * 20) + "px";
       const label = document.createElement("small");
-      label.textContent = i;
+      label.textContent = ICONS[i] === "★" ? i : ICONS[i];
       col.append(number, bar, label);
       return col;
     }));
-    $(".status").textContent = status || (data ? `${data.total} rating${data.total === 1 ? "" : "s"}` : "");
+    $(".total").textContent = data ? `${data.total} rating${data.total === 1 ? "" : "s"}` : "";
+    $(".status").textContent = status;
   }
 
   async function send(message) {
@@ -157,6 +233,8 @@
     clearTimeout(timer);
     showOrHide();
     if (!videoId) return;
+    reveal();
+    scheduleHide();
     const hit = cache.get(videoId);
     if (hit && Date.now() - hit.at < TTL_MS) return render(hit.data);
     render(null, "…");
