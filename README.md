@@ -1,6 +1,6 @@
-# VotP(Voice of the People)
+# VotP
 
-Half-star ratings for YouTube. Chrome/Edge extension + InterSystems IRIS.
+Star ratings for YouTube. Chrome/Edge extension + InterSystems IRIS.
 **Local development only:** there is no login yet, so keep ports bound to 127.0.0.1.
 
 ## 1. Start IRIS (needs Docker)
@@ -17,7 +17,7 @@ and set a new password when asked.
 At the `USER>` prompt:
 
     do $system.OBJ.LoadDir("/src","ck",,1)
-    do ##class(YTStars.Setup).Run()
+    do ##class(VotP.Setup).Run()
     halt
 
 For VS Code, open this folder and add a connection (host localhost, port 52773,
