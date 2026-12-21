@@ -1,0 +1,19 @@
+{
+	"name": "votp",
+	"main": "src/index.js",
+	"compatibility_date": "2026-06-01",
+	"d1_databases": [
+		// "DB" is the name the code uses. Paste your own database_id.
+		{
+			"binding": "DB",
+			"database_name": "votp",
+			"database_id": "d09fc174-da35-440e-b023-df440b3aca4d"
+		},
+		{
+			"binding": "votp",
+			"database_name": "votp",
+			"database_id": "d09fc174-da35-440e-b023-df440b3aca4d",
+			"remote": true
+		}
+	]
+}

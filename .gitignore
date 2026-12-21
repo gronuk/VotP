@@ -1,1 +1,6 @@
-.vscode/settings.json
+node_modules/
+.wrangler/
+.dev.vars
+*.zip
+# real extension config (holds the temporary token); copy from config.example.js
+extension/config.js

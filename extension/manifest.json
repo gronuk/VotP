@@ -2,9 +2,9 @@
   "manifest_version": 3,
   "name": "VotP",
   "version": "0.2.0",
-  "description": "Half-star ratings for YouTube videos",
+  "description": "Real Youtube Ratings",
   "host_permissions": [
-    "http://localhost:52773/*"
+    "https://votp.gronuklabs.workers.dev/*"
   ],
   "background": {
     "service_worker": "background.js",

@@ -4,7 +4,9 @@ const BASE = process.env.API_BASE ?? "http://localhost:52773/votp";
 const A = "/videos/zzTEST_case", B = "/videos/zzTEST_CASE";
 
 async function call(method, path, body, type = "application/json") {
-  const res = await fetch(BASE + path, { method, body, headers: body ? { "Content-Type": type } : {} });
+  const headers = body ? { "Content-Type": type } : {};
+  if (process.env.TOKEN) headers.Authorization = `Bearer ${process.env.TOKEN}`;
+  const res = await fetch(BASE + path, { method, body, headers });
   const text = await res.text();
   let json = null;
   try { json = JSON.parse(text); } catch {}
