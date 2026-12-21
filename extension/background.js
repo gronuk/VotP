@@ -1,8 +1,9 @@
 // All API calls happen here, never in the YouTube page
-import { API_BASE } from "./config.js";
+import { API_BASE, API_TOKEN } from "./config.js";
 
-async function call(path, options) {
-  const res = await fetch(API_BASE + path, { cache: "no-store", ...options });
+async function call(path, options = {}) {
+  const headers = { ...options.headers, Authorization: `Bearer ${API_TOKEN}` };
+  const res = await fetch(API_BASE + path, { cache: "no-store", ...options, headers });
   if (!res.ok) throw new Error("HTTP " + res.status);
   return res.json();
 }

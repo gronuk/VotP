@@ -1,0 +1,14 @@
+{
+  "name": "votp-cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/test-local.mjs",
+    "migrate:local": "wrangler d1 migrations apply DB --local",
+    "migrate:dev": "wrangler d1 migrations apply DB --env dev --remote",
+    "deploy:dev": "wrangler deploy --env dev",
+    "logs:dev": "wrangler tail --env dev",
+    "logs:prod": "wrangler tail"
+  },
+  "devDependencies": { "wrangler": "^4" }
+}
