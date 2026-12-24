@@ -16,7 +16,16 @@ How to Use
 
 1. Open any video on YouTube.
 2. Click the VotP icon in your browser's extensions toolbar (pin it for easy access).
-3. Click 1 to 5 stars to submit or update your rating and view the community score.
+3. Click Dislike or 1 to 5 stars to submit or update your rating and view the community score:
+
+    ![VotP Extension Preview](.github/assets/operation.01.png)
+4. Click ">>" to expand ratings breakdown:
+
+    ![VotP Extension Preview](.github/assets/operation.02.png)
+5. Click the dots for options:
+
+    ![VotP Extension Preview](.github/assets/operation.03.png)
+
 
 For Developers & Self-Hosting
 
@@ -36,10 +45,12 @@ Use code with caution.
 node api/contract-test.mjs
 Use code with caution.
 
-Roadmap
+Roadmap(unsorted)
 
-• Chrome Web Store & Edge Add-ons store publishing (one-click install without Developer mode)
-• User sign-in / account linking
-• Enhanced rate limiting and anti-spam protections
-• Data deletion controls for users
-• Firefox Add-on build
+1. Chrome Web Store & Edge Add-ons store publishing (one-click install without Developer mode)
+2. User sign-in / account linking
+3. Enhanced rate limiting and anti-spam protections
+4. Data deletion controls for users
+5. Firefox Add-on build
+6. User profile(ie. voting record) visibility sharing all or specific communities(tbd)
+7. User recommendations to communities for vids not rated by your community(tbd)
