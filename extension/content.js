@@ -39,6 +39,7 @@
       .menu{position:absolute;right:0;top:calc(100% + 2px);padding:8px 10px;border-radius:8px;background:#181818;
             color:#eee;font:12px Arial,sans-serif;box-shadow:0 2px 10px #0008;white-space:nowrap}
       .delays{display:flex;gap:4px;margin-top:6px}
+      .like input[type="number"]{width:34px;padding:1px 3px;border:1px solid #555;border-radius:4px;background:#222;color:#eee;font:inherit;text-align:center}
       .delays button{border:1px solid #555;border-radius:4px;padding:3px 7px}
       .delays button.on{border-color:#ffc107;color:#ffc107}
       .like{display:flex;align-items:center;gap:5px;margin-top:8px;cursor:pointer}
@@ -58,12 +59,13 @@
     <div class="menu" hidden>
       <div>Auto-hide delay (seconds)</div>
       <div class="delays"></div>
-      <label class="like"><input type="checkbox" class="autolike" checked> Auto-like on YouTube when I rate 1–5</label>
+      <label class="like"><input type="checkbox" class="autolike" checked> Auto-like when I rate <input type="number" class="autolike-min" min="1" max="5" value="1"> to 5</label>
+      <label class="like"><input type="checkbox" class="autodislike"> Auto-dislike when I rate 0 to <input type="number" class="autodislike-max" min="0" max="5" value="0"></label>
       <div class="about">
         <small>About</small>
         <div>Voice of the People</div>
         <small>Gronuk Labs, Inc.</small>
-        <small>AI assist - Claude</small>
+        <small>AI ass. - Claude to start, switched to Gemeni</small>
       </div>
     </div>`;
   const $ = (selector) => root.querySelector(selector);
@@ -138,31 +140,64 @@
   $(".more").onclick = () => setMenu($(".menu").hidden);
   chrome.storage.local.get({ hideDelay: 2 }).then((saved) => applyDelay(saved.hideDelay));
 
-  let autoLike = true;
+  let autoLike = true, autoLikeMin = 1, autoDislike = false, autoDislikeMax = 0;
+  function clampScore(value, min, max, fallback) {
+   const n = Number.parseInt(value, 10);
+   return Number.isNaN(n) ? fallback : Math.min(max, Math.max(min, n));
+  }
+  function syncThresholdBounds() {
+    $(".autolike-min").min = Math.min(5, autoDislikeMax + 1);
+    $(".autodislike-max").max = Math.max(0, autoLikeMin - 1);
+  }  
   $(".autolike").onchange = (event) => {
     autoLike = event.target.checked;
     chrome.storage.local.set({ autoLike });
   };
-  chrome.storage.local.get({ autoLike: true }).then((saved) => {
+  $(".autolike-min").onchange = (event) => {
+    autoLikeMin = clampScore(event.target.value, 1, 5, 1);
+    if (autoDislikeMax >= autoLikeMin) autoDislikeMax = autoLikeMin - 1;
+    event.target.value = autoLikeMin;
+    $(".autodislike-max").value = autoDislikeMax;
+    syncThresholdBounds();
+    chrome.storage.local.set({ autoLikeMin, autoDislikeMax });  
+  };
+  $(".autodislike").onchange = (event) => {
+    autoDislike = event.target.checked;
+    chrome.storage.local.set({ autoDislike });
+  };
+  $(".autodislike-max").onchange = (event) => {
+    autoDislikeMax = clampScore(event.target.value, 0, 4, 0);
+    if (autoLikeMin <= autoDislikeMax) autoLikeMin = autoDislikeMax + 1;
+    event.target.value = autoDislikeMax;
+    $(".autolike-min").value = autoLikeMin;
+    syncThresholdBounds();
+    chrome.storage.local.set({ autoDislikeMax, autoDislikeMax });
+  };
+  chrome.storage.local.get({ autoLike: true, autoLikeMin: 1, autoDislike: false, autoDislikeMax: 0 }).then((saved) => {
     autoLike = $(".autolike").checked = saved.autoLike;
+    autoLikeMin = $(".autolike-min").value = clampScore(saved.autoLikeMin, 1, 5, 1);
+    autoDislike = $(".autodislike").checked = saved.autoDislike;
+    autoDislikeMax = $(".autodislike-max").value = clampScore(saved.autoDislikeMax, 0, autoLikeMin - 1, 0);
+    syncThresholdBounds();
   });
 
-  // The only code that depends on YouTube's page layout. Returns false if not found.
-  function likeOnYouTube() {
-    const shorts = surface === "shorts";
-    const selector = shorts
-      ? "ytd-reel-video-renderer like-button-view-model button, reel-action-bar-view-model like-button-view-model button"
-      : "ytd-watch-metadata like-button-view-model button";
-    // Shorts keeps neighbouring videos in the page, so take only the one on screen
-    const button = [...document.querySelectorAll(selector)].find((b) => {
-      const box = b.getBoundingClientRect();
-      const middle = box.top + box.height / 2;
-      return box.height > 0 && (!shorts || (middle > 0 && middle < innerHeight));
-    });
-    const pressed = button?.getAttribute("aria-pressed");
-    if (pressed === "false") button.click();   // never click an active Like: that would undo it
-    return pressed === "false" || pressed === "true";
-  }
+   // The only code that depends on YouTube's page layout. Returns false if not found.
+   function reactOnYouTube(kind) {
+     const shorts = surface === "shorts";
+     const tag = kind === "dislike" ? "dislike-button-view-model" : "like-button-view-model";
+     const selector = shorts
+       ? `ytd-reel-video-renderer ${tag} button, reel-action-bar-view-model ${tag} button`
+       : `ytd-watch-metadata ${tag} button`;
+     // Shorts keeps neighbouring videos in the page, so take only the one on screen
+     const button = [...document.querySelectorAll(selector)].find((b) => {
+       const box = b.getBoundingClientRect();
+       const middle = box.top + box.height / 2;
+       return box.height > 0 && (!shorts || (middle > 0 && middle < innerHeight));
+     });
+     const pressed = button?.getAttribute("aria-pressed");
+     if (pressed === "false") button.click();   // never click an active button: that would undo it
+     return pressed === "false" || pressed === "true";
+   }
 
   function render(data, status = "") {
     const score = data?.score ?? null;   // null = not rated
@@ -241,8 +276,12 @@
     try {
       data = await send({ type, videoId: id, surface, score });
       remember(id, data);
-      if (autoLike && score > 0 && id === videoId && currentVideo().id === id && !likeOnYouTube()) {
-        error = "Rated, but couldn't find Like";
+      if (type === "set" && id === videoId && currentVideo().id === id) {
+        if (autoLike && score >= autoLikeMin) {
+          if (!reactOnYouTube("like")) error = "Rated, but couldn't find Like";
+        } else if (autoDislike && score <= autoDislikeMax) {
+          if (!reactOnYouTube("dislike")) error = "Rated, but couldn't find Dislike";
+        }
       }
     } catch {
       error = "Not saved, try again";
