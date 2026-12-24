@@ -3,7 +3,7 @@ on:
   push:
     tags: ["v*"]
 permissions:
-  contents: read
+  contents: write
 concurrency: release
 jobs:
   prod:
@@ -27,3 +27,17 @@ jobs:
         working-directory: cloud
       - name: Smoke test (unauthenticated request must be refused, proving the Worker is up)
         run: test "$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.PROD_API_BASE }}/videos/abcdefghijk")" = 401
+  package-extension:
+    runs-on: ubuntu-latest
+    needs: prod
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zip extension folder
+        run: |
+          cd extension
+          zip -r ../VotP-extension.zip .
+      - name: Create GitHub Release and attach asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: VotP-extension.zip
+          generate_release_notes: true

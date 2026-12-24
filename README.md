@@ -1,52 +1,45 @@
-# Voice of the People (VotP)
+Voice of the People (VotP)
 
 Gronuk Labs, Inc.
+Disclaimer: Code generation was assisted by Claude, an AI model made by Anthropic, at the request of Gronuk Labs, Inc.
+Bring back the classic YouTube 5-star rating system. Voice of the People (VotP) is a lightweight browser extension for Chrome and Edge that lets you rate YouTube videos and see community averages.
 
-**Disclaimer:** Code generation was assisted by Claude, an AI model made by Anthropic,
-at the request of Gronuk Labs, Inc.
+Installation (Takes 30 Seconds)
 
-Star ratings for YouTube. Chrome/Edge extension
+1. Download the latest VotP-extension.zip from the Releases page.
+2. Unzip the downloaded file into a folder on your computer (keep this folder somewhere safe, like your Documents folder, so the extension stays active).
+3. Open Chrome or Edge and go to chrome://extensions (or edge://extensions).
+4. Turn on Developer mode using the toggle in the top-right corner.
+5. Click Load unpacked and select the unzipped folder.
 
+How to Use
 
-## 1. Start IRIS (needs Docker)
+1. Open any video on YouTube.
+2. Click the VotP icon in your browser's extensions toolbar (pin it for easy access).
+3. Click 1 to 5 stars to submit or update your rating and view the community score.
 
-    docker compose up -d
+For Developers & Self-Hosting
 
-Open http://localhost:52773/csp/sys/UtilHome.csp, sign in as `_SYSTEM` / `SYS`,
-and set a new password when asked.
+The backend API lives in the cloud/ directory and runs on Cloudflare Workers and Cloudflare D1.
 
-## 2. Load the server code
+Local Development
 
-    docker compose exec iris iris session iris -U USER
+1. Clone the repository:bash
+git clone https://github.com/gronuk/VotP.git
+Use code with caution.
+2. Install dependencies and start the local Cloudflare Worker:bash
+cd VotP/cloud
+npm install
+npx wrangler dev
+Use code with caution.
+3. Run the API contract tests from the repo root:bash
+node api/contract-test.mjs
+Use code with caution.
 
-At the `USER>` prompt:
+Roadmap
 
-    do $system.OBJ.LoadDir("/src","ck",,1)
-    do ##class(VotP.Setup).Run()
-    halt
-
-For VS Code, open this folder and add a connection (host localhost, port 52773,
-namespace USER, user _SYSTEM). Local files in `server/src` are the source of truth.
-
-## 3. Test the API (needs Node 18+)
-
-    node api/contract-test.mjs
-
-## 4. Load the extension
-
-Go to `chrome://extensions` (or `edge://extensions`), turn on Developer mode,
-choose **Load unpacked** and pick the `extension` folder. Then open or reload a
-YouTube video.
-
-After changing extension code, click reload on the extensions page and refresh YouTube.
-
-## Troubleshooting
-
-- **401/403 from the API:** in the Management Portal, check that the `UnknownUser`
-  account is enabled (needed only for this no-login development setup).
-- **Nothing answers on 52773:** check `docker compose logs iris`. If your image
-  has no built-in web server, you will need to add the InterSystems Web Gateway container.
-
-## Not built yet
-
-Sign-in, rate limiting, HTTPS, data deletion for users, Firefox build.
+• Chrome Web Store & Edge Add-ons store publishing (one-click install without Developer mode)
+• User sign-in / account linking
+• Enhanced rate limiting and anti-spam protections
+• Data deletion controls for users
+• Firefox Add-on build
