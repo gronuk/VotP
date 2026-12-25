@@ -16,8 +16,7 @@ const backup = existsSync(cloud + ".dev.vars");
 if (backup) process.exit(console.error("Remove or rename cloud/.dev.vars first; this test writes its own."), 1);
 writeFileSync(cloud + ".dev.vars", `TEST_TOKEN=${TOKEN}\n`);
 
-
-const server = spawn(npx, ["wrangler", "dev", "--ip", "127.0.0.1", "--port", String(PORT)], { cwd: cloud, stdio: "ignore" });
+const server = spawn(npx, ["wrangler", "dev", "--ip", "127.0.0.1", "--port", String(PORT)], { cwd: cloud, stdio: "inherit" });
 
 let status = 1;
 try {
