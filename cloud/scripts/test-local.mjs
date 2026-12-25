@@ -4,7 +4,9 @@ import { rmSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const cloud = fileURLToPath(new URL("..", import.meta.url));
-const run = (args, opts = {}) => spawnSync("npx", args, { cwd: cloud, stdio: "inherit", shell: true, ...opts });
+const npx = process.platform === "win32" ? "npx.cmd" : "npx";
+const run = (args, opts = {}) => spawnSync(npx, args, { cwd: cloud, stdio: "inherit", ...opts });
+
 const PORT = 8799, TOKEN = "local-test-token";
 
 rmSync(cloud + ".wrangler/state", { recursive: true, force: true });
@@ -14,15 +16,17 @@ const backup = existsSync(cloud + ".dev.vars");
 if (backup) process.exit(console.error("Remove or rename cloud/.dev.vars first; this test writes its own."), 1);
 writeFileSync(cloud + ".dev.vars", `TEST_TOKEN=${TOKEN}\n`);
 
-const server = spawn("npx", ["wrangler", "dev", "--port", String(PORT)], { cwd: cloud, shell: true, stdio: "ignore" });
+
+const server = spawn(npx, ["wrangler", "dev", "--ip", "127.0.0.1", "--port", String(PORT)], { cwd: cloud, stdio: "ignore" });
+
 let status = 1;
 try {
   for (let i = 0; i < 60; i++) {
-    try { await fetch(`http://localhost:${PORT}/`); break; } catch { await new Promise((r) => setTimeout(r, 1000)); }
+    try { await fetch(`http://127.0.0.1:${PORT}/`); break; } catch { await new Promise((r) => setTimeout(r, 1000)); }
   }
   const test = spawnSync("node", ["../api/contract-test.mjs"], {
     cwd: cloud, stdio: "inherit",
-    env: { ...process.env, API_BASE: `http://localhost:${PORT}/votp`, TOKEN },
+    env: { ...process.env, API_BASE: `http://127.0.0.1:${PORT}/votp`, TOKEN },
   });
   status = test.status ?? 1;
 } finally {
