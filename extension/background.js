@@ -1,8 +1,18 @@
 // All API calls happen here, never in the YouTube page
-import { API_BASE, API_TOKEN } from "./config.js";
+const API_BASE = new URL("/votp", chrome.runtime.getManifest().host_permissions[0]).origin + "/votp";
+async function getUserId() {
+  const area = chrome.storage.sync ?? chrome.storage.local;
+  let { userId } = await area.get("userId").catch(() => chrome.storage.local.get("userId"));
+  if (!userId) {
+    userId = crypto.randomUUID();
+    await area.set({ userId }).catch(() => chrome.storage.local.set({ userId }));
+   }
+   return userId;
+ }
 
 async function call(path, options = {}) {
-  const headers = { ...options.headers, Authorization: `Bearer ${API_TOKEN}` };
+  const userId = await getUserId();
+  const headers = { ...options.headers, Authorization: `Bearer ${userId}` };
   const res = await fetch(API_BASE + path, { cache: "no-store", ...options, headers });
   if (!res.ok) throw new Error("HTTP " + res.status);
   return res.json();

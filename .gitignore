@@ -5,3 +5,4 @@ node_modules/
 # real extension config (holds the temporary token); copy from config.example.js
 extension/config.js
 .vscode
+repo-dump.txt

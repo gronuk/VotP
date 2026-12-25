@@ -1,6 +1,6 @@
 // Run: node api/contract-test.mjs   (Node 18+). Uses made-up video IDs and cleans up.
 import assert from "node:assert/strict";
-const BASE = process.env.API_BASE ?? "http://localhost:52773/votp";
+const BASE = process.env.API_BASE ?? "http://localhost:8787/votp";
 const A = "/videos/zzTEST_case", B = "/videos/zzTEST_CASE";
 
 async function call(method, path, body, type = "application/json") {
