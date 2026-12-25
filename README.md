@@ -19,13 +19,13 @@ How to Use
 2. Click the VotP icon in your browser's extensions toolbar (pin it for easy access).
 3. Click Dislike or 1 to 5 stars to submit or update your rating and view the community score:
 
-    ![VotP Extension Preview](.github/Assets/operation.01.png)
+    ![VotP Extension Preview](.github/assets/operation.01.png)
 4. Click ">>" to expand ratings breakdown:
 
-    ![VotP Extension Preview](.github/Assets/operation.02.png)
+    ![VotP Extension Preview](.github/assets/operation.02.png)
 5. Click the dots for options:
 
-    ![VotP Extension Preview](.github/Assets/operation.03.png)
+    ![VotP Extension Preview](.github/assets/operation.03.png)
 
 
 For Developers & Self-Hosting
