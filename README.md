@@ -1,6 +1,6 @@
 <h1>Voice of the People (VotP)</h1>
 
-Disclaimer: Code generation was assisted by Claude and Gemeni at the request of Gronuk Labs, Inc.
+Disclaimer: Code generation was assisted by Claude and Gemini at the request of Gronuk Labs, Inc. because Gronuk hates javascript today.
 
 <b>Bring back the classic YouTube 5-star rating system and see what modern QoL we can add. <br>
 Voice of the People (VotP) is a lightweight browser extension for Chrome and Edge that lets you rate YouTube videos and see community averages.</b>

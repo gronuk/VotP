@@ -65,7 +65,6 @@
         <small>About</small>
         <div>Voice of the People</div>
         <small>Gronuk Labs, Inc.</small>
-        <small>AI ass. - Claude to start, switched to Gemeni</small>
       </div>
     </div>`;
   const $ = (selector) => root.querySelector(selector);
