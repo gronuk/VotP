@@ -2,28 +2,21 @@ name: Deploy dev
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 permissions:
   contents: read
 concurrency: deploy-dev
 jobs:
   dev:
     runs-on: ubuntu-latest
-    environment: dev
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: cloud/package-lock.json }
       - run: npm ci
         working-directory: cloud
-      - run: npm run migrate:dev
-        working-directory: cloud
-      - run: npm run deploy:dev
-        working-directory: cloud
-      - name: Contract tests against dev
-        run: node api/contract-test.mjs
-        env:
-          API_BASE: ${{ vars.DEV_API_BASE }}
-          TOKEN: ${{ secrets.DEV_TEST_TOKEN }}
+      - name: Run local contract tests
+        run: npm test
+        working-directory: cloud      
+    
